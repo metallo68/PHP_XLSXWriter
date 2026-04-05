@@ -369,7 +369,7 @@ class XLSXWriter
 		if (!is_scalar($value) || $value==='') { //objects, array, empty
 			$file->write('<c r="'.$cell_name.'" s="'.$cell_style_idx.'"/>');
 		} elseif (is_string($value) && $value[0]=='='){
-			$file->write('<c r="'.$cell_name.'" s="'.$cell_style_idx.'" t="s"><f>'.self::xmlspecialchars($value).'</f></c>');
+			$file->write('<c r="'.$cell_name.'" s="'.$cell_style_idx.'"><f>'.self::xmlspecialchars(ltrim($value,'=')).'</f></c>');
 		} elseif ($num_format_type=='n_date') {
 			$file->write('<c r="'.$cell_name.'" s="'.$cell_style_idx.'" t="n"><v>'.intval(self::convert_date_time($value)).'</v></c>');
 		} elseif ($num_format_type=='n_datetime') {
@@ -669,12 +669,13 @@ class XLSXWriter
 		}
 		$workbook_xml.='</sheets>';
 		$workbook_xml.='<definedNames>';
+		$sheet_index = 0;
 		foreach($this->sheets as $sheet_name=>$sheet) {
 			if ($sheet->auto_filter) {
 				$sheetname = self::sanitize_sheetname($sheet->sheetname);
-				$workbook_xml.='<definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">\''.self::xmlspecialchars($sheetname).'\'!$A$1:' . self::xlsCell($sheet->row_count - 1, count($sheet->columns) - 1, true) . '</definedName>';
-				$i++;	
-			}
+				$workbook_xml.='<definedName name="_xlnm._FilterDatabase" localSheetId="'.$sheet_index.'" hidden="1">\''.self::xmlspecialchars($sheetname).'\'!$A$1:' . self::xlsCell($sheet->row_count - 1, count($sheet->columns) - 1, true) . '</definedName>';
+			}	
+			$sheet_index++;
 		}
 		$workbook_xml.='</definedNames>';
 		$workbook_xml.='<calcPr iterateCount="100" refMode="A1" iterate="false" iterateDelta="0.001"/></workbook>';
@@ -785,7 +786,7 @@ class XLSXWriter
 		if (preg_match('/[Y]{2,4}(?![^"]*+")/i', $num_format)) return 'n_date';
 		if (preg_match('/[D]{1,2}(?![^"]*+")/i', $num_format)) return 'n_date';
 		if (preg_match('/[M]{1,2}(?![^"]*+")/i', $num_format)) return 'n_date';
-		if (preg_match('/$(?![^"]*+")/', $num_format)) return 'n_numeric';
+		if (preg_match('/\$(?![^"]*+")/', $num_format)) return 'n_numeric';
 		if (preg_match('/%(?![^"]*+")/', $num_format)) return 'n_numeric';
 		if (preg_match('/0(?![^"]*+")/', $num_format)) return 'n_numeric';
 		return 'n_auto';
